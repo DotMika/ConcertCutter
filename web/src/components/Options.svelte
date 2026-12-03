@@ -126,16 +126,23 @@
 
     <section class="maintenance-section">
       <div class="section-badge"><span class="badge accent">{t('update.maintenance')}</span></div>
-      <label class="toggle-line">
-        <input type="checkbox" bind:checked={checkUpdates} disabled={saving} />
-        <span>
-          <strong>{t('update.check_automatically')}</strong>
-          <small>{t('update.check_automatically_help')}</small>
-        </span>
-      </label>
-      <button class="btn quiet" type="button" disabled={saving || checking} onclick={verifyUpdate}>
-        {checking ? t('update.checking') : t('update.check_now')}
-      </button>
+      {#if session.updateViaInstaller}
+        <p class="help">{t('update.installer_help')}</p>
+        <button class="btn quiet" type="button" onclick={() => session.openUpdateSite()}>
+          {t('update.open_releases')}
+        </button>
+      {:else}
+        <label class="toggle-line">
+          <input type="checkbox" bind:checked={checkUpdates} disabled={saving} />
+          <span>
+            <strong>{t('update.check_automatically')}</strong>
+            <small>{t('update.check_automatically_help')}</small>
+          </span>
+        </label>
+        <button class="btn quiet" type="button" disabled={saving || checking} onclick={verifyUpdate}>
+          {checking ? t('update.checking') : t('update.check_now')}
+        </button>
+      {/if}
     </section>
 
     {#each ['detection', 'montage'] as family (family)}
