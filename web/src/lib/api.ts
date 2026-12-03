@@ -131,6 +131,7 @@ export interface UpdateInfo {
   latestVersion?: string
   size?: number
   canAutoUpdate: boolean
+  updateViaInstaller?: boolean
   error?: string
 }
 

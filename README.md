@@ -153,6 +153,7 @@ executable builds and releases.
 - [User guide](docs/user-guide.en.md)
 - [Command-line reference](docs/command-line.md)
 - [Development guide](docs/development.md)
+- [Windows installer test build (French)](docs/installateur-windows.md)
 - [Frontend development](web/README.md)
 
 ## License

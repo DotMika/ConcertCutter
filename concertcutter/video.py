@@ -20,6 +20,7 @@ au lieu d'échouer une heure plus tard.
 from __future__ import annotations
 
 from .i18n import Message
+from .install_channel import is_installed
 
 import os
 import shutil
@@ -183,11 +184,11 @@ def install_dir() -> Path:
     à jeter. Mais un exécutable posé dans « Program Files » ou ouvert depuis une
     archive n'a pas de dossier inscriptible autour de lui, et hors exécutable
     empaqueté ce dossier est celui de Python — où ffmpeg n'a rien à faire. Dans
-    ces deux cas, le dossier de données de l'utilisateur.
+    ces deux cas et pour la version installée, le dossier de données de l'utilisateur.
     """
     if getattr(sys, "frozen", False):
         beside = Path(sys.executable).resolve().parent
-        if os.access(beside, os.W_OK):
+        if not is_installed(Path(sys.executable)) and os.access(beside, os.W_OK):
             return beside
     base = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_DATA_HOME")
     return Path(base or Path.home()) / "ConcertCutter"

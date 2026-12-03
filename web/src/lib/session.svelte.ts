@@ -69,6 +69,7 @@ class Session {
   job = $state<Job | null>(null)
   dialogs = $state(true)
   automaticUpdateChecks = $state(true)
+  updateViaInstaller = $state(false)
   update = $state<UpdateInfo | null>(null)
   updateError = $state('')
   updateDismissed = $state(false)
@@ -147,6 +148,7 @@ class Session {
   private async bootUpdates(): Promise<void> {
     try {
       const startup = await api.updateStatus()
+      this.updateViaInstaller = startup.updateViaInstaller === true
       if (startup.status === 'failed') {
         this.updateError = startup.error || t('update.replacement_failed')
         return

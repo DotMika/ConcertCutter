@@ -165,6 +165,7 @@ publication d'une release.
 - [Référence en ligne de commande](docs/ligne-de-commande.md)
 - [Guide de développement](docs/developpement.md)
 - [Développement du frontend](web/README.fr.md)
+- [Installateur Windows : construction et essais](docs/installateur-windows.md)
 
 ## Licence
 

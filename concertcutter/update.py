@@ -26,9 +26,11 @@ from urllib.request import Request, urlopen
 
 from .cancel import Cancelled, check as check_cancelled
 from .i18n import Message
+from .install_channel import is_installed
 
 API_URL = "https://api.github.com/repos/LMontalbano/ConcertCutter/releases/latest"
 SITE_URL = "https://lmontalbano.github.io/ConcertCutterWebSite/"
+RELEASES_URL = "https://github.com/LMontalbano/ConcertCutter/releases"
 ASSET_NAME = "ConcertCutter.exe"
 USER_AGENT = "ConcertCutter update checker"
 CHECK_TIMEOUT_S = 3.5
@@ -120,8 +122,10 @@ class Updater:
         self.current = version_tuple(current_version)
         self.root = root if root is not None else updates_path()
         self.executable = executable if executable is not None else Path(sys.executable)
-        self.supported = bool(getattr(sys, "frozen", False) if frozen is None else frozen) \
+        windows_binary = bool(getattr(sys, "frozen", False) if frozen is None else frozen) \
             and (sys.platform if platform is None else platform) == "win32"
+        self.installed = windows_binary and is_installed(self.executable)
+        self.supported = windows_binary and not self.installed
         self._open = opener
         self._browser = browser
         self._process = process
@@ -150,12 +154,15 @@ class Updater:
                 }
         return {
             "status": "idle",
+            "updateViaInstaller": self.installed,
             "currentVersion": self.current_version,
             "canAutoUpdate": self.supported,
         }
 
     def check(self) -> dict:
         """Interroge la dernière release stable sans bloquer le reste du serveur."""
+        if self.installed:
+            return self.status()
         request = Request(API_URL, headers={
             "Accept": "application/vnd.github+json",
             "User-Agent": USER_AGENT,
@@ -306,7 +313,7 @@ class Updater:
 
     def open_site(self) -> None:
         try:
-            if not self._browser(SITE_URL):
+            if not self._browser(RELEASES_URL if self.installed else SITE_URL):
                 raise OSError("browser refused")
         except Exception as failure:
             raise UpdateError(Message("update.site_failed")) from failure
@@ -440,6 +447,8 @@ def apply_staged_update(parent_pid: int, target: Path, staged: Path,
                         browser_mode: bool = False,
                         process: Callable = subprocess.Popen) -> int:
     """Point d'entrée du helper, isolé pour être testé avec de faux fichiers."""
+    if is_installed(target):
+        return 1
     helper = Path(sys.executable)
     command = [str(target)]
     if browser_mode:

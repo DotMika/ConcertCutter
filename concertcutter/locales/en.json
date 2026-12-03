@@ -319,6 +319,8 @@
   "update.up_to_date": "ConcertCutter {version} is up to date.",
   "update.available": "Version {version} available",
   "update.install": "Update",
+  "update.installer_help": "To update this installation, close ConcertCutter and run the new Windows installer if one is available for that release.",
+  "update.open_releases": "View releases on GitHub",
   "update.dismiss": "Dismiss the update notification",
   "update.failed": "The update did not complete",
   "update.retry": "Try again",

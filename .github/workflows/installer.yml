@@ -1,0 +1,74 @@
+name: Vérifier l’installateur Windows
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/installer.yml"
+      - "windows/**"
+      - "concertcutter/**"
+      - "tests/test_install_channel.py"
+      - "tests/test_update.py"
+      - "web/**"
+      - "build_exe.bat"
+      - "gui.py"
+      - "LICENSE"
+      - "requirements.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Installer les dépendances
+        run: python -m pip install -r requirements.txt pyinstaller
+
+      - name: Tester les canaux portable et installé
+        run: |
+          python -m unittest discover -s tests -p test_install_channel.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_update.py
+
+      - name: Construire l’exécutable portable et l’installateur
+        run: |
+          .\build_exe.bat
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\windows\build-installer.ps1
+
+      - name: Tester installation, réinstallation et désinstallation
+        run: .\windows\test-installer.ps1
+
+      - name: Conserver le journal du test en cas d’échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ConcertCutter-Setup-log
+          path: ${{ runner.temp }}/ConcertCutter-Setup-CI.log
+          if-no-files-found: ignore
+
+      - name: Conserver l’installateur non signé pour les essais
+        uses: actions/upload-artifact@v7
+        with:
+          name: ConcertCutter-Setup-unsigned-test
+          path: |
+            dist/ConcertCutter-Setup.exe
+            dist/SHA256SUMS-Setup.txt
+          if-no-files-found: error
