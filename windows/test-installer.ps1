@@ -1,5 +1,43 @@
 # Run on a clean Windows x64 test machine: this installs and uninstalls ConcertCutter.
 $ErrorActionPreference = 'Stop'
+
+# The Shell can return a long path even when TEMP was supplied as an 8.3 alias.
+# Follow both existing paths through Windows, not just lexical normalization.
+Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+
+public static class ConcertCutterSmokePaths
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandleW(
+        SafeFileHandle handle, StringBuilder path, uint capacity, uint flags);
+
+    public static string FinalPath(string path)
+    {
+        using (var file = File.Open(path, FileMode.Open, FileAccess.Read,
+                                   FileShare.ReadWrite | FileShare.Delete))
+        {
+            var buffer = new StringBuilder(512);
+            while (true)
+            {
+                uint length = GetFinalPathNameByHandleW(file.SafeFileHandle, buffer,
+                                                        (uint)buffer.Capacity, 0);
+                if (length == 0)
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                if (length < buffer.Capacity)
+                    return buffer.ToString();
+                buffer.EnsureCapacity(checked((int)length + 1));
+            }
+        }
+    }
+}
+'@
+
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     $setup = (Get-Item -LiteralPath 'dist\ConcertCutter-Setup.exe').FullName
@@ -29,8 +67,17 @@ try {
             if (-not (Test-Path -LiteralPath $path)) { throw "Missing installed item: $path" }
         }
         $shell = New-Object -ComObject 'WScript.Shell'
-        if ($shell.CreateShortcut($shortcut).TargetPath -ne $installed) {
-            throw 'The Start menu shortcut does not launch the installed copy.'
+        $shortcutTarget = $shell.CreateShortcut($shortcut).TargetPath
+        $expectedPath = [ConcertCutterSmokePaths]::FinalPath($installed)
+        try {
+            $expandedTarget = [Environment]::ExpandEnvironmentVariables($shortcutTarget)
+            if (-not [IO.Path]::IsPathFullyQualified($expandedTarget)) { throw 'Target path is not absolute.' }
+            $actualPath = [ConcertCutterSmokePaths]::FinalPath($expandedTarget)
+        } catch {
+            throw "Start menu shortcut target '$shortcutTarget' could not resolve to '$expectedPath': $_"
+        }
+        if (-not [String]::Equals($actualPath, $expectedPath, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Start menu shortcut points to '$actualPath'; expected '$expectedPath'."
         }
     }
 
